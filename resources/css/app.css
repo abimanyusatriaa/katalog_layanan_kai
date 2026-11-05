@@ -1,0 +1,13 @@
+@import 'tailwindcss';
+
+@source '../views/**/*.blade.php';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --color-kai-blue: #1d3974;
+    --color-kai-navy: #0f2347;
+    --color-kai-orange: #f37021;
+    --color-kai-orange-hover: #d95e14;
+    --color-kai-light-blue: #f0f4fa;
+}
