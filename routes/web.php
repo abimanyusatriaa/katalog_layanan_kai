@@ -7,35 +7,40 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Redirect root to dashboard
+// Arahkan halaman utama ke dashboard (middleware auth akan mengarahkan ke login jika belum masuk)
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-// Authentication
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login'])->name('login.post');
-Route::match(['get', 'post'], '/logout', [AuthController::class, 'logout'])->name('logout');
-
-// Dashboard
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
-
-// Service Catalogue (Layanan)
-Route::prefix('layanan')->name('services.')->group(function () {
-    Route::get('/', [ServiceController::class, 'index'])->name('index');
-    Route::get('/tambah', [ServiceController::class, 'create'])->name('create');
-    Route::post('/', [ServiceController::class, 'store'])->name('store');
-    Route::get('/{id}', [ServiceController::class, 'show'])->name('show');
-    Route::get('/{id}/edit', [ServiceController::class, 'edit'])->name('edit');
-    Route::match(['put', 'post'], '/{id}/update', [ServiceController::class, 'update'])->name('update');
-    Route::match(['delete', 'post'], '/{id}/hapus', [ServiceController::class, 'destroy'])->name('destroy');
+// Halaman Login (hanya untuk tamu / belum login)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.post');
 });
 
-// Change Logs (Riwayat Perubahan)
-Route::get('/riwayat-perubahan', [ChangeLogController::class, 'index'])->name('changelogs.index');
+// Halaman yang wajib login
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
-// Users (Pengguna)
-Route::prefix('pengguna')->name('users.')->group(function () {
-    Route::get('/', [UserController::class, 'index'])->name('index');
-    Route::post('/', [UserController::class, 'store'])->name('store');
+    // Dapat diakses oleh Admin dan Viewer
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/layanan', [ServiceController::class, 'index'])->name('services.index');
+    Route::get('/riwayat-perubahan', [ChangeLogController::class, 'index'])->name('changelogs.index');
+
+    // Hanya dapat diakses oleh Admin
+    Route::middleware('role:admin')->group(function () {
+        Route::get('/layanan/create', [ServiceController::class, 'create'])->name('services.create');
+        Route::post('/layanan', [ServiceController::class, 'store'])->name('services.store');
+        Route::get('/layanan/{service}/edit', [ServiceController::class, 'edit'])->name('services.edit');
+        Route::match(['put', 'patch'], '/layanan/{service}', [ServiceController::class, 'update'])->name('services.update');
+        Route::delete('/layanan/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+
+        Route::get('/pengguna', [UserController::class, 'index'])->name('users.index');
+        Route::post('/pengguna', [UserController::class, 'store'])->name('users.store');
+        Route::match(['put', 'patch'], '/pengguna/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::delete('/pengguna/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
+
+    // Detail layanan (ditempatkan setelah /layanan/create agar tidak bentrok)
+    Route::get('/layanan/{service}', [ServiceController::class, 'show'])->name('services.show');
 });

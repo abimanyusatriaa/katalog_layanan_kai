@@ -58,14 +58,16 @@
             <span>Riwayat Perubahan</span>
         </a>
 
-        <!-- Pengguna -->
-        <a href="{{ route('users.index') }}"
-           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors {{ request()->routeIs('users.*') ? 'bg-[#f37021] text-white shadow-md' : 'text-slate-300 hover:bg-[#1a3372] hover:text-white' }}">
-            <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-            </svg>
-            <span>Pengguna</span>
-        </a>
+        <!-- Pengguna (Hanya Admin) -->
+        @if (auth()->user()?->role === 'admin')
+            <a href="{{ route('users.index') }}"
+               class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-semibold transition-colors {{ request()->routeIs('users.*') ? 'bg-[#f37021] text-white shadow-md' : 'text-slate-300 hover:bg-[#1a3372] hover:text-white' }}">
+                <svg class="w-5 h-5 shrink-0 {{ request()->routeIs('users.*') ? 'text-white' : 'text-slate-400' }}" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                </svg>
+                <span>Pengguna</span>
+            </a>
+        @endif
 
         <div class="pt-6 px-3 pb-2 text-[10px] font-bold uppercase tracking-wider text-slate-400">
             Sesi Akun
@@ -86,14 +88,20 @@
     </div>
 
     <!-- User Profile Badge Bottom Area -->
+    @php
+        $sideUser = auth()->user();
+        $sideName = $sideUser?->name ?? 'Pengguna';
+        $sideRole = $sideUser ? ($sideUser->role === 'admin' ? 'Administrator' : 'Viewer') : 'Tamu';
+        $sideInitials = collect(explode(' ', $sideName))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'U';
+    @endphp
     <div class="p-4 bg-[#0c1a45] border-t border-[#1e3a78]">
         <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-[#1d3974] to-[#f37021] text-white font-bold flex items-center justify-center text-sm shadow-inner ring-2 ring-white/10">
-                RA
+                {{ $sideInitials }}
             </div>
             <div class="flex-1 min-w-0">
-                <div class="text-sm font-semibold text-white truncate">Rian Ardianto</div>
-                <div class="text-xs text-[#f37021] font-medium truncate">Administrator SI</div>
+                <div class="text-sm font-semibold text-white truncate">{{ $sideName }}</div>
+                <div class="text-xs text-[#f37021] font-medium truncate">{{ $sideRole }}</div>
             </div>
         </div>
     </div>

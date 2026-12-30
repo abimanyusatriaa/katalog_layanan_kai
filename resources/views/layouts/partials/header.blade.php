@@ -29,19 +29,25 @@
             <div class="h-8 w-px bg-slate-200 hidden md:block"></div>
 
             <!-- User Info Pill -->
+            @php
+                $authUser = auth()->user();
+                $userName = $authUser?->name ?? 'Pengguna';
+                $userRole = $authUser ? ($authUser->role === 'admin' ? 'Admin' : 'Viewer') : 'Tamu';
+                $initials = collect(explode(' ', $userName))->filter()->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->take(2)->implode('') ?: 'U';
+            @endphp
             <div class="flex items-center gap-3 pl-1">
                 <div class="hidden sm:block text-right">
                     <div class="text-sm font-bold text-slate-800 leading-tight">
-                        {{ session('user.name', 'Rian Ardianto') }}
+                        {{ $userName }}
                     </div>
                     <div class="text-[11px] font-semibold text-[#f37021]">
-                        {{ session('user.role', 'Administrator SI') }}
+                        {{ $userRole }}
                     </div>
                 </div>
 
                 <div class="relative">
                     <div class="w-9 h-9 rounded-full bg-[#11235a] text-white font-bold flex items-center justify-center text-xs shadow-sm ring-2 ring-slate-100">
-                        RA
+                        {{ $initials }}
                     </div>
                     <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-500 border-2 border-white rounded-full"></span>
                 </div>
