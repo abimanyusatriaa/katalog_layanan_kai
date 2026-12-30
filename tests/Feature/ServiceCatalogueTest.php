@@ -2,109 +2,209 @@
 
 namespace Tests\Feature;
 
+use App\Models\Service;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ServiceCatalogueTest extends TestCase
 {
-    public function test_login_page_renders_successfully(): void
+    use RefreshDatabase;
+
+    protected User $admin;
+    protected User $viewer;
+
+    protected function setUp(): void
     {
-        $response = $this->get('/login');
-        $response->assertStatus(200);
-        $response->assertSee('Sistem Katalog Layanan');
-        $response->assertSee('Username / NIPP');
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+
+        $this->admin = User::where('email', 'admin@example.com')->firstOrFail();
+        $this->viewer = User::where('email', 'viewer@example.com')->firstOrFail();
     }
 
-    public function test_dashboard_renders_with_summary_cards(): void
+    public function test_guest_is_redirected_to_login_from_protected_pages(): void
     {
-        $response = $this->get('/dashboard');
-        $response->assertStatus(200);
-        $response->assertSee('Total Layanan');
-        $response->assertSee('Production');
-        $response->assertSee('Development');
-        $response->assertSee('Archived');
-        $response->assertSee('Layanan Terbaru Diubah');
+        $service = Service::firstOrFail();
+
+        $this->get('/dashboard')->assertRedirect('/login');
+        $this->get('/layanan')->assertRedirect('/login');
+        $this->get('/layanan/' . $service->id)->assertRedirect('/login');
+        $this->get('/layanan/create')->assertRedirect('/login');
+        $this->get('/riwayat-perubahan')->assertRedirect('/login');
+        $this->get('/pengguna')->assertRedirect('/login');
     }
 
-    public function test_services_index_renders_with_dummy_data(): void
+    public function test_login_page_renders_and_redirects_authenticated_user(): void
     {
-        $response = $this->get('/layanan');
-        $response->assertStatus(200);
-        $response->assertSee('Daftar Layanan TI');
-        $response->assertSee('Access by KAI');
-        $response->assertSee('IT Care 121');
-        $response->assertSee('Service Owner');
-        $response->assertSee('Person In Charge');
+        $this->get('/login')
+            ->assertStatus(200)
+            ->assertSee('Sistem Katalog Layanan');
+
+        $this->actingAs($this->viewer)
+            ->get('/login')
+            ->assertRedirect('/dashboard');
     }
 
-    public function test_service_detail_displays_all_required_fields(): void
+    public function test_login_with_invalid_credentials_shows_error(): void
     {
-        $response = $this->get('/layanan/1');
+        $response = $this->followingRedirects()
+            ->from('/login')
+            ->post('/login', [
+                'email' => 'admin@example.com',
+                'password' => 'salah-banget',
+            ]);
+
         $response->assertStatus(200);
-        // All 10 required fields
-        $response->assertSee('Service (Nama Layanan)');
-        $response->assertSee('Status');
-        $response->assertSee('Description');
-        $response->assertSee('Customer');
-        $response->assertSee('Output');
-        $response->assertSee('Service Hour');
-        $response->assertSee('Performance Standard (SLA)');
-        $response->assertSee('Service Owner');
-        $response->assertSee('Person In Charge (PIC)');
-        $response->assertSee('Interested Parties');
+        $response->assertSee('Email atau password salah.');
+        $this->assertGuest();
     }
 
-    public function test_create_service_page_renders(): void
+    public function test_login_and_logout_flow(): void
     {
-        $response = $this->get('/layanan/tambah');
-        $response->assertStatus(200);
-        $response->assertSee('Formulir Registrasi Layanan Baru');
+        $response = $this->post('/login', [
+            'email' => 'admin@example.com',
+            'password' => 'password123',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($this->admin);
+
+        $logoutResponse = $this->post('/logout');
+        $logoutResponse->assertRedirect('/login');
+        $this->assertGuest();
     }
 
-    public function test_edit_service_page_renders(): void
+    public function test_login_rate_limiting_blocks_after_five_attempts(): void
     {
-        $response = $this->get('/layanan/1/edit');
-        $response->assertStatus(200);
-        $response->assertSee('Formulir Perubahan Data Layanan');
-        $response->assertSee('Access by KAI');
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', [
+                'email' => 'admin@example.com',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        $response = $this->from('/login')->post('/login', [
+            'email' => 'admin@example.com',
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertRedirect('/login');
+        $response->assertSessionHasErrors('email');
+        $this->assertStringContainsString(
+            'Terlalu banyak percobaan login',
+            session('errors')->first('email')
+        );
     }
 
-    public function test_changelogs_page_renders(): void
+    public function test_viewer_can_view_allowed_pages_but_cannot_mutate_services_or_access_users(): void
     {
-        $response = $this->get('/riwayat-perubahan');
-        $response->assertStatus(200);
-        $response->assertSee('Riwayat Perubahan Layanan');
-        $response->assertSee('Audit Trail Terverifikasi');
-    }
+        $service = Service::firstOrFail();
 
-    public function test_users_page_renders(): void
-    {
-        $response = $this->get('/pengguna');
-        $response->assertStatus(200);
-        $response->assertSee('Daftar Pengguna Berwenang');
-        $response->assertSee('Rian Ardianto');
-        $response->assertSee('Tambah Pengguna');
-    }
+        $this->actingAs($this->viewer)->get('/dashboard')->assertStatus(200);
+        $this->actingAs($this->viewer)->get('/layanan')->assertStatus(200)->assertDontSee('Tambah Layanan Baru');
+        $this->actingAs($this->viewer)->get('/layanan/' . $service->id)->assertStatus(200)->assertDontSee('Edit Layanan');
+        $this->actingAs($this->viewer)->get('/riwayat-perubahan')->assertStatus(200);
 
-    public function test_can_add_new_service(): void
-    {
-        $payload = [
-            'name' => 'Layanan Monitoring Suhu Gerbong Dingin',
+        // Viewer ditolak (403) pada endpoint tambah, ubah, hapus layanan & manajemen pengguna
+        $this->actingAs($this->viewer)->get('/layanan/create')->assertStatus(403);
+        $this->actingAs($this->viewer)->post('/layanan', [
+            'name' => 'Layanan Ilegal',
             'status' => 'Development',
-            'description' => 'Sistem IoT pemantauan temperatur kontainer kargo beku.',
-            'customer' => 'Unit Angkutan Barang & Logistik KAI',
-            'output' => 'Data telemetry suhu realtime dan peringatan batas dingin',
-            'service_hour' => '24 Jam 7 Hari (24/7)',
-            'performance_standard' => 'Akurasi sensor > 99%, delay update < 10 detik',
-            'service_owner' => 'Divisi Sistem Informasi - Departemen IoT & Sarana',
-            'person_in_charge' => 'Tim Telemetri Kargo',
-            'interested_parties' => 'Mitra Sensor IoT PT Industri Kereta Api (INKA)',
-        ];
+        ])->assertStatus(403);
+        $this->actingAs($this->viewer)->get('/layanan/' . $service->id . '/edit')->assertStatus(403);
+        $this->actingAs($this->viewer)->put('/layanan/' . $service->id, [
+            'name' => 'Diubah Viewer',
+            'status' => 'Production',
+        ])->assertStatus(403);
+        $this->actingAs($this->viewer)->delete('/layanan/' . $service->id)->assertStatus(403);
+        $this->actingAs($this->viewer)->get('/pengguna')->assertStatus(403);
+    }
 
-        $response = $this->post('/layanan', $payload);
-        $response->assertRedirect();
-        
-        // Assert service exists in list
-        $listResponse = $this->get('/layanan');
-        $listResponse->assertSee('Layanan Monitoring Suhu Gerbong Dingin');
+    public function test_admin_can_crud_services_and_record_user_id_in_history(): void
+    {
+        // Tambah layanan
+        $createResponse = $this->actingAs($this->admin)->post('/layanan', [
+            'name' => 'Layanan Monitoring Kargo',
+            'status' => 'Development',
+            'description' => 'Sistem pemantauan suhu gerbong kargo.',
+        ]);
+        $createResponse->assertRedirect();
+
+        $service = Service::where('name', 'Layanan Monitoring Kargo')->firstOrFail();
+        $this->assertDatabaseHas('service_histories', [
+            'service_id' => $service->id,
+            'service_name' => 'Layanan Monitoring Kargo',
+            'user_id' => $this->admin->id,
+            'action' => 'created',
+        ]);
+
+        // Ubah layanan
+        $updateResponse = $this->actingAs($this->admin)->put('/layanan/' . $service->id, [
+            'name' => 'Layanan Monitoring Kargo',
+            'status' => 'Production',
+            'description' => 'Sistem pemantauan suhu gerbong kargo.',
+        ]);
+        $updateResponse->assertRedirect();
+
+        $this->assertDatabaseHas('service_histories', [
+            'service_id' => $service->id,
+            'user_id' => $this->admin->id,
+            'action' => 'updated',
+        ]);
+
+        // Hapus layanan
+        $deleteResponse = $this->actingAs($this->admin)->delete('/layanan/' . $service->id);
+        $deleteResponse->assertRedirect('/layanan');
+
+        $this->assertDatabaseMissing('services', ['id' => $service->id]);
+        $this->assertDatabaseHas('service_histories', [
+            'service_id' => null,
+            'service_name' => 'Layanan Monitoring Kargo',
+            'user_id' => $this->admin->id,
+            'action' => 'deleted',
+        ]);
+    }
+
+    public function test_admin_can_manage_users_and_cannot_delete_self(): void
+    {
+        $this->actingAs($this->admin)->get('/pengguna')->assertStatus(200)->assertSee('Administrator');
+
+        // Tambah user baru
+        $this->actingAs($this->admin)->post('/pengguna', [
+            'name' => 'Staf Baru',
+            'email' => 'staf.baru@example.com',
+            'role' => 'viewer',
+            'password' => 'rahasia123',
+        ])->assertRedirect('/pengguna');
+
+        $newUser = User::where('email', 'staf.baru@example.com')->firstOrFail();
+
+        // Edit user tanpa mengganti password
+        $this->actingAs($this->admin)->put('/pengguna/' . $newUser->id, [
+            'name' => 'Staf Terupdate',
+            'email' => 'staf.baru@example.com',
+            'role' => 'admin',
+            'password' => '',
+        ])->assertRedirect('/pengguna');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $newUser->id,
+            'name' => 'Staf Terupdate',
+            'role' => 'admin',
+        ]);
+
+        // Admin tidak boleh menghapus akunnya sendiri
+        $this->actingAs($this->admin)->delete('/pengguna/' . $this->admin->id)
+            ->assertRedirect('/pengguna')
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('users', ['id' => $this->admin->id]);
+
+        // Hapus user lain berhasil
+        $this->actingAs($this->admin)->delete('/pengguna/' . $newUser->id)
+            ->assertRedirect('/pengguna')
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('users', ['id' => $newUser->id]);
     }
 }
