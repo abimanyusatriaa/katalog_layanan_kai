@@ -11,18 +11,20 @@
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
             <h2 class="text-xl font-bold text-slate-900">Daftar Layanan TI</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Total terdaftar: {{ count($services) }} layanan sistem informasi</p>
+            <p class="text-xs text-slate-500 mt-0.5">Total terdaftar: {{ $services->total() }} layanan sistem informasi</p>
         </div>
 
-        <div class="flex items-center gap-3">
-            <a href="{{ route('services.create') }}"
-               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f37021] hover:bg-[#d95e14] text-white text-sm font-bold shadow-sm hover:shadow transition-all">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                <span>Tambah Layanan Baru</span>
-            </a>
-        </div>
+        @if (auth()->user()?->role === 'admin')
+            <div class="flex items-center gap-3">
+                <a href="{{ route('services.create') }}"
+                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f37021] hover:bg-[#d95e14] text-white text-sm font-bold shadow-sm hover:shadow transition-all">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span>Tambah Layanan Baru</span>
+                </a>
+            </div>
+        @endif
     </div>
 
     <!-- Filter & Search Toolbar Card -->
@@ -98,24 +100,27 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                     @forelse ($services as $index => $item)
+                        @php
+                            $ownerText = trim(implode(' - ', array_filter([$item->owner_division, $item->owner_department]))) ?: '-';
+                        @endphp
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <td class="py-3.5 px-3 sm:px-4 text-center text-xs font-semibold text-slate-500">
-                                {{ $index + 1 }}
+                                {{ $services->firstItem() + $index }}
                             </td>
                             <td class="py-3.5 px-4 font-semibold text-slate-900">
-                                <a href="{{ route('services.show', $item['id']) }}" class="hover:text-[#f37021] transition-colors block">
-                                    {{ $item['name'] }}
+                                <a href="{{ route('services.show', $item) }}" class="hover:text-[#f37021] transition-colors block">
+                                    {{ $item->name }}
                                 </a>
                                 <p class="text-xs text-slate-500 font-normal line-clamp-1 mt-0.5">
-                                    {{ $item['description'] }}
+                                    {{ $item->description ?? '-' }}
                                 </p>
                             </td>
                             <td class="py-3.5 px-4 whitespace-nowrap">
-                                @if ($item['status'] === 'Production')
+                                @if ($item->status === 'Production')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         Production
                                     </span>
-                                @elseif ($item['status'] === 'Development')
+                                @elseif ($item->status === 'Development')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                         Development
                                     </span>
@@ -126,15 +131,15 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-xs text-slate-700 font-medium">
-                                {{ $item['service_owner'] }}
+                                {{ $ownerText }}
                             </td>
                             <td class="py-3.5 px-4 text-xs text-slate-600">
-                                <div class="font-medium text-slate-800">{{ $item['person_in_charge'] }}</div>
+                                <div class="font-medium text-slate-800">{{ $item->person_in_charge ?? '-' }}</div>
                             </td>
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
                                     <!-- Lihat -->
-                                    <a href="{{ route('services.show', $item['id']) }}"
+                                    <a href="{{ route('services.show', $item) }}"
                                        title="Lihat Detail"
                                        class="p-1.5 rounded-md text-blue-700 hover:bg-blue-50 transition-colors">
                                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
@@ -143,26 +148,29 @@
                                         </svg>
                                     </a>
 
-                                    <!-- Edit -->
-                                    <a href="{{ route('services.edit', $item['id']) }}"
-                                       title="Edit Layanan"
-                                       class="p-1.5 rounded-md text-amber-700 hover:bg-amber-50 transition-colors">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                                        </svg>
-                                    </a>
-
-                                    <!-- Hapus -->
-                                    <form action="{{ route('services.destroy', $item['id']) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus layanan \'{{ addslashes($item['name']) }}\' dari katalog?');">
-                                        @csrf
-                                        <button type="submit"
-                                                title="Hapus Layanan"
-                                                class="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors">
+                                    @if (auth()->user()?->role === 'admin')
+                                        <!-- Edit -->
+                                        <a href="{{ route('services.edit', $item) }}"
+                                           title="Edit Layanan"
+                                           class="p-1.5 rounded-md text-amber-700 hover:bg-amber-50 transition-colors">
                                             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
                                             </svg>
-                                        </button>
-                                    </form>
+                                        </a>
+
+                                        <!-- Hapus -->
+                                        <form action="{{ route('services.destroy', $item) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus layanan \'{{ addslashes($item->name) }}\' dari katalog?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                    title="Hapus Layanan"
+                                                    class="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                                </svg>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -190,22 +198,14 @@
             </table>
         </div>
 
-        <!-- Pagination UI (Tampilan Saja Sesuai Permintaan) -->
+        <!-- Pagination -->
         <div class="px-6 py-4 border-t border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
             <div>
-                Menampilkan <span class="font-bold text-slate-700">1</span> sampai <span class="font-bold text-slate-700">{{ count($services) }}</span> dari <span class="font-bold text-slate-700">{{ count($services) }}</span> total entri
+                Menampilkan <span class="font-bold text-slate-700">{{ $services->firstItem() ?? 0 }}</span> sampai <span class="font-bold text-slate-700">{{ $services->lastItem() ?? 0 }}</span> dari <span class="font-bold text-slate-700">{{ $services->total() }}</span> total entri
             </div>
 
-            <div class="inline-flex items-center -space-x-px rounded-md shadow-xs">
-                <button type="button" class="relative inline-flex items-center px-3 py-1.5 rounded-l-md border border-slate-300 bg-white text-xs font-medium text-slate-400 cursor-not-allowed">
-                    Sebelumnya
-                </button>
-                <button type="button" class="relative z-10 inline-flex items-center px-3.5 py-1.5 border border-[#11235a] bg-[#11235a] text-xs font-bold text-white">
-                    1
-                </button>
-                <button type="button" class="relative inline-flex items-center px-3 py-1.5 rounded-r-md border border-slate-300 bg-white text-xs font-medium text-slate-400 cursor-not-allowed">
-                    Selanjutnya
-                </button>
+            <div>
+                {{ $services->links() }}
             </div>
         </div>
 

@@ -26,20 +26,22 @@
                     Portal Manajemen Layanan TI Resmi
                 </div>
                 <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-                    Selamat Datang, {{ session('user.name', 'Rian Ardianto') }}
+                    Selamat Datang, {{ auth()->user()?->name ?? 'Pengguna' }}
                 </h2>
                 <p class="text-slate-200 text-sm mt-1.5 leading-relaxed">
                     Sistem Katalog Layanan mendokumentasikan Service Level Agreement (SLA), penanggung jawab, cakupan, dan siklus hidup seluruh sistem informasi yang mendukung keandalan operasional perkeretaapian nasional.
                 </p>
             </div>
             <div class="flex items-center gap-3 shrink-0">
-                <a href="{{ route('services.create') }}"
-                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f37021] hover:bg-[#d95e14] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    <span>Tambah Layanan</span>
-                </a>
+                @if (auth()->user()?->role === 'admin')
+                    <a href="{{ route('services.create') }}"
+                       class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#f37021] hover:bg-[#d95e14] text-white text-sm font-bold shadow-md hover:shadow-lg transition-all">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        <span>Tambah Layanan</span>
+                    </a>
+                @endif
                 <a href="{{ route('services.index') }}"
                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold border border-white/20 transition-all">
                     <span>Lihat Semua</span>
@@ -180,21 +182,25 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100 text-sm">
                     @forelse ($recentServices as $item)
+                        @php
+                            $ownerText = trim(implode(' - ', array_filter([$item->owner_division, $item->owner_department]))) ?: '-';
+                            $lastUpdater = $item->histories->first()?->user?->name ?? 'Admin Sistem';
+                        @endphp
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-900">
-                                <a href="{{ route('services.show', $item['id']) }}" class="hover:text-[#f37021] transition-colors">
-                                    {{ $item['name'] }}
+                                <a href="{{ route('services.show', $item) }}" class="hover:text-[#f37021] transition-colors">
+                                    {{ $item->name }}
                                 </a>
                                 <span class="block text-xs text-slate-400 font-normal md:hidden mt-0.5">
-                                    {{ $item['service_owner'] }}
+                                    {{ $ownerText }}
                                 </span>
                             </td>
                             <td class="py-3.5 px-4 whitespace-nowrap">
-                                @if ($item['status'] === 'Production')
+                                @if ($item->status === 'Production')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                         Production
                                     </span>
-                                @elseif ($item['status'] === 'Development')
+                                @elseif ($item->status === 'Development')
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                         Development
                                     </span>
@@ -205,14 +211,14 @@
                                 @endif
                             </td>
                             <td class="py-3.5 px-4 text-xs text-slate-600 hidden md:table-cell">
-                                {{ $item['service_owner'] }}
+                                {{ $ownerText }}
                             </td>
                             <td class="py-3.5 px-4 text-xs text-slate-500 hidden lg:table-cell whitespace-nowrap">
-                                <div>{{ $item['updated_by'] ?? 'Admin TI' }}</div>
-                                <div class="text-[11px] text-slate-400">{{ $item['updated_at'] }}</div>
+                                <div>{{ $lastUpdater }}</div>
+                                <div class="text-[11px] text-slate-400">{{ $item->updated_at?->format('d M Y H:i') }} WIB</div>
                             </td>
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                                <a href="{{ route('services.show', $item['id']) }}"
+                                <a href="{{ route('services.show', $item) }}"
                                    class="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold text-[#11235a] bg-blue-50 hover:bg-[#11235a] hover:text-white transition-colors">
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />

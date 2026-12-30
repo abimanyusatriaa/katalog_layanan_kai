@@ -2,22 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Repositories\CatalogueRepository;
-use Illuminate\Http\Request;
+use App\Models\ServiceHistory;
 
 class ChangeLogController extends Controller
 {
-    protected CatalogueRepository $catalogueRepo;
-
-    public function __construct(CatalogueRepository $catalogueRepo)
-    {
-        $this->catalogueRepo = $catalogueRepo;
-    }
-
+    /**
+     * Tampilkan riwayat perubahan layanan dari database dengan pagination dan eager loading.
+     */
     public function index()
     {
-        $logs = $this->catalogueRepo->getLogs();
+        $logs = ServiceHistory::with(['service', 'user'])
+            ->latest()
+            ->paginate(10);
+
         return view('changelogs.index', compact('logs'));
     }
 }
-

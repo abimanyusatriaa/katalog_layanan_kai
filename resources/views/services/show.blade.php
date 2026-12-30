@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail Layanan - ' . $service['name'])
+@section('title', 'Detail Layanan - ' . $service->name)
 @section('header_title', 'Detail Spesifikasi Layanan')
 @section('header_subtitle', 'Informasi katalog lengkap dan Service Level Agreement (SLA)')
 
@@ -18,7 +18,7 @@
             <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
             </svg>
-            <span class="text-slate-800 font-semibold truncate max-w-xs">{{ $service['name'] }}</span>
+            <span class="text-slate-800 font-semibold truncate max-w-xs">{{ $service->name }}</span>
         </nav>
 
         <div class="flex items-center gap-2">
@@ -30,24 +30,27 @@
                 <span>Kembali</span>
             </a>
 
-            <a href="{{ route('services.edit', $service['id']) }}"
-               class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#11235a] hover:bg-[#1a3372] text-white text-xs font-semibold transition-colors shadow-xs">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-                </svg>
-                <span>Edit Layanan</span>
-            </a>
-
-            <form action="{{ route('services.destroy', $service['id']) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus layanan ini?');">
-                @csrf
-                <button type="submit"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition-colors">
-                    <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+            @if (auth()->user()?->role === 'admin')
+                <a href="{{ route('services.edit', $service) }}"
+                   class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#11235a] hover:bg-[#1a3372] text-white text-xs font-semibold transition-colors shadow-xs">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
                     </svg>
-                    <span>Hapus</span>
-                </button>
-            </form>
+                    <span>Edit Layanan</span>
+                </a>
+
+                <form action="{{ route('services.destroy', $service) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus layanan ini?');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 transition-colors">
+                        <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                        <span>Hapus</span>
+                    </button>
+                </form>
+            @endif
         </div>
     </div>
 
@@ -59,22 +62,22 @@
             <div>
                 <span class="text-[11px] font-bold uppercase tracking-wider text-[#f37021]">Spesifikasi Layanan SI</span>
                 <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
-                    {{ $service['name'] }}
+                    {{ $service->name }}
                 </h2>
                 <div class="mt-2 flex items-center gap-2 text-xs text-slate-500">
-                    <span>ID Layanan: #SVC-{{ str_pad($service['id'], 3, '0', STR_PAD_LEFT) }}</span>
+                    <span>ID Layanan: #SVC-{{ str_pad($service->id, 3, '0', STR_PAD_LEFT) }}</span>
                     <span>&bull;</span>
-                    <span>Terakhir diperbarui: {{ $service['updated_at'] ?? '2026-11-05 14:30' }}</span>
+                    <span>Terakhir diperbarui: {{ $service->updated_at?->format('d M Y H:i') }} WIB</span>
                 </div>
             </div>
 
             <div>
-                @if ($service['status'] === 'Production')
+                @if ($service->status === 'Production')
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                         <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
                         Status: Production (Aktif)
                     </div>
-                @elseif ($service['status'] === 'Development')
+                @elseif ($service->status === 'Development')
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
                         <span class="w-2 h-2 rounded-full bg-amber-500"></span>
                         Status: Development (Pengembangan)
@@ -99,7 +102,7 @@
                             Service (Nama Layanan)
                         </td>
                         <td class="py-4 px-6 font-bold text-slate-900 align-top text-base">
-                            {{ $service['name'] }}
+                            {{ $service->name }}
                         </td>
                     </tr>
 
@@ -109,11 +112,11 @@
                             Status
                         </td>
                         <td class="py-4 px-6 align-top">
-                            @if ($service['status'] === 'Production')
+                            @if ($service->status === 'Production')
                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                     Production - Layanan aktif beroperasi di lingkungan production
                                 </span>
-                            @elseif ($service['status'] === 'Development')
+                            @elseif ($service->status === 'Development')
                                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
                                     Development - Dalam proses development dan belum aktif di production
                                 </span>
@@ -131,7 +134,7 @@
                             Description
                         </td>
                         <td class="py-4 px-6 text-slate-700 leading-relaxed align-top">
-                            {{ $service['description'] }}
+                            {{ $service->description ?? '-' }}
                         </td>
                     </tr>
 
@@ -141,7 +144,7 @@
                             Customer
                         </td>
                         <td class="py-4 px-6 text-slate-700 leading-relaxed align-top">
-                            {{ $service['customer'] }}
+                            {{ $service->customer ?? '-' }}
                         </td>
                     </tr>
 
@@ -151,7 +154,7 @@
                             Output
                         </td>
                         <td class="py-4 px-6 text-slate-700 leading-relaxed align-top">
-                            {{ $service['output'] }}
+                            {{ $service->output ?? '-' }}
                         </td>
                     </tr>
 
@@ -165,7 +168,7 @@
                                 <svg class="w-4 h-4 text-[#f37021]" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
-                                {{ $service['service_hour'] }}
+                                {{ $service->service_hour ?? '-' }}
                             </span>
                         </td>
                     </tr>
@@ -177,7 +180,7 @@
                         </td>
                         <td class="py-4 px-6 text-slate-700 leading-relaxed align-top">
                             <div class="p-3 bg-blue-50/60 rounded-lg border border-blue-100 font-medium text-slate-800">
-                                {{ $service['performance_standard'] }}
+                                {{ $service->performance_standard ?? '-' }}
                             </div>
                         </td>
                     </tr>
@@ -188,7 +191,7 @@
                             Service Owner
                         </td>
                         <td class="py-4 px-6 font-medium text-slate-800 align-top">
-                            {{ $service['service_owner'] }}
+                            {{ trim(implode(' - ', array_filter([$service->owner_division, $service->owner_department]))) ?: '-' }}
                         </td>
                     </tr>
 
@@ -198,7 +201,7 @@
                             Person In Charge (PIC)
                         </td>
                         <td class="py-4 px-6 font-medium text-slate-800 align-top">
-                            {{ $service['person_in_charge'] }}
+                            {{ $service->person_in_charge ?? '-' }}
                         </td>
                     </tr>
 
@@ -208,7 +211,7 @@
                             Interested Parties
                         </td>
                         <td class="py-4 px-6 text-slate-700 leading-relaxed align-top">
-                            {{ $service['interested_parties'] ?? '-' }}
+                            {{ $service->interested_parties ?? '-' }}
                         </td>
                     </tr>
 
@@ -221,11 +224,13 @@
             <div>
                 Data tercatat dalam repositori Katalog Layanan TI PT KAI.
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('services.edit', $service['id']) }}" class="font-bold text-[#f37021] hover:underline">
-                    Perbarui Data Layanan &rarr;
-                </a>
-            </div>
+            @if (auth()->user()?->role === 'admin')
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('services.edit', $service) }}" class="font-bold text-[#f37021] hover:underline">
+                        Perbarui Data Layanan &rarr;
+                    </a>
+                </div>
+            @endif
         </div>
 
     </div>

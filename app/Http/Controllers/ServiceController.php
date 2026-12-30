@@ -2,149 +2,181 @@
 
 namespace App\Http\Controllers;
 
-use App\Repositories\CatalogueRepository;
+use App\Http\Requests\ServiceRequest;
+use App\Models\Service;
+use App\Models\ServiceHistory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class ServiceController extends Controller
 {
-    protected CatalogueRepository $catalogueRepo;
+    /**
+     * Label field berbahasa Indonesia untuk ringkasan riwayat perubahan.
+     */
+    private const FIELD_LABELS = [
+        'name' => 'Nama Layanan',
+        'status' => 'Status',
+        'description' => 'Deskripsi',
+        'customer' => 'Customer',
+        'output' => 'Output',
+        'service_hour' => 'Service Hour',
+        'performance_standard' => 'Performance Standard',
+        'owner_department' => 'Departemen Pemilik',
+        'owner_division' => 'Divisi Pemilik',
+        'person_in_charge' => 'Person In Charge',
+        'interested_parties' => 'Interested Parties',
+    ];
 
-    public function __construct(CatalogueRepository $catalogueRepo)
-    {
-        $this->catalogueRepo = $catalogueRepo;
-    }
-
+    /**
+     * Tampilkan daftar layanan dengan pencarian, filter status, dan pagination.
+     */
     public function index(Request $request)
     {
         $search = $request->query('q');
         $status = $request->query('status');
 
-        $services = $this->catalogueRepo->getServices($search, $status);
-        $counts = $this->catalogueRepo->getCounts();
+        $query = Service::query();
+
+        // Filter berdasarkan status jika dipilih
+        if ($status && in_array($status, ['Production', 'Development', 'Archived'])) {
+            $query->where('status', $status);
+        }
+
+        // Pencarian berdasarkan nama layanan, person in charge, dan service owner
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('person_in_charge', 'like', "%{$search}%")
+                    ->orWhere('owner_department', 'like', "%{$search}%")
+                    ->orWhere('owner_division', 'like', "%{$search}%");
+            });
+        }
+
+        // Pagination 10 per halaman dan pertahankan parameter query string
+        $services = $query->latest('updated_at')
+            ->paginate(10)
+            ->withQueryString();
+
+        // Hitung ringkasan status untuk tombol filter
+        $counts = [
+            'total' => Service::count(),
+            'production' => Service::where('status', 'Production')->count(),
+            'development' => Service::where('status', 'Development')->count(),
+            'archived' => Service::where('status', 'Archived')->count(),
+        ];
 
         return view('services.index', compact('services', 'search', 'status', 'counts'));
     }
 
+    /**
+     * Tampilkan form tambah layanan baru.
+     */
     public function create()
     {
-        $service = [
-            'id' => null,
-            'name' => '',
+        $service = new Service([
             'status' => 'Development',
-            'description' => '',
-            'customer' => '',
-            'output' => '',
             'service_hour' => '24 Jam 7 Hari (24/7)',
-            'performance_standard' => '',
-            'service_owner' => '',
-            'person_in_charge' => '',
-            'interested_parties' => '',
-        ];
+        ]);
         $isEdit = false;
 
         return view('services.form', compact('service', 'isEdit'));
     }
 
-    public function store(Request $request)
+    /**
+     * Simpan layanan baru ke database dan catat riwayat pembuatan.
+     */
+    public function store(ServiceRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'status' => 'required|in:Development,Production,Archived',
-            'description' => 'required|string',
-            'customer' => 'required|string',
-            'output' => 'required|string',
-            'service_hour' => 'required|string',
-            'performance_standard' => 'required|string',
-            'service_owner' => 'required|string',
-            'person_in_charge' => 'required|string',
-            'interested_parties' => 'nullable|string',
-        ], [
-            'name.required' => 'Nama Layanan (Service) wajib diisi.',
-            'status.required' => 'Status Layanan wajib dipilih.',
-            'description.required' => 'Deskripsi Layanan wajib diisi.',
-            'customer.required' => 'Customer / Pengguna Layanan wajib diisi.',
-            'output.required' => 'Output Layanan wajib diisi.',
-            'service_hour.required' => 'Service Hour (Jam Ketersediaan) wajib diisi.',
-            'performance_standard.required' => 'Performance Standard (SLA) wajib diisi.',
-            'service_owner.required' => 'Service Owner (Departemen & Divisi) wajib diisi.',
-            'person_in_charge.required' => 'Person In Charge (Penanggung Jawab) wajib diisi.',
+        $service = Service::create($request->validated());
+
+        // Catat riwayat penambahan layanan baru
+        ServiceHistory::create([
+            'service_id' => $service->id,
+            'service_name' => $service->name,
+            'user_id' => auth()->id(),
+            'action' => 'created',
+            'description' => 'Menambahkan layanan baru "' . $service->name . '" dengan status ' . $service->status . '.',
         ]);
 
-        $newService = $this->catalogueRepo->saveService($validated);
-
-        return redirect()->route('services.show', $newService['id'])
-            ->with('success', 'Layanan "' . $newService['name'] . '" berhasil ditambahkan ke katalog.');
+        return redirect()->route('services.show', $service)
+            ->with('success', 'Layanan "' . $service->name . '" berhasil ditambahkan ke katalog.');
     }
 
-    public function show($id)
+    /**
+     * Tampilkan detail lengkap satu layanan (Route Model Binding).
+     */
+    public function show(Service $service)
     {
-        $service = $this->catalogueRepo->findService((int) $id);
-
-        if (!$service) {
-            return redirect()->route('services.index')->with('error', 'Layanan tidak ditemukan.');
-        }
-
         return view('services.show', compact('service'));
     }
 
-    public function edit($id)
+    /**
+     * Tampilkan form edit layanan (Route Model Binding).
+     */
+    public function edit(Service $service)
     {
-        $service = $this->catalogueRepo->findService((int) $id);
-
-        if (!$service) {
-            return redirect()->route('services.index')->with('error', 'Layanan tidak ditemukan.');
-        }
-
         $isEdit = true;
 
         return view('services.form', compact('service', 'isEdit'));
     }
 
-    public function update(Request $request, $id)
+    /**
+     * Perbarui data layanan dan catat ringkasan perubahan ke riwayat.
+     */
+    public function update(ServiceRequest $request, Service $service)
     {
-        $existing = $this->catalogueRepo->findService((int) $id);
-        if (!$existing) {
-            return redirect()->route('services.index')->with('error', 'Layanan tidak ditemukan.');
+        $service->fill($request->validated());
+        $dirtyFields = $service->getDirty();
+
+        // Susun ringkasan field yang berubah sebelum menyimpan
+        $changes = [];
+        foreach ($dirtyFields as $field => $newValue) {
+            $label = self::FIELD_LABELS[$field] ?? $field;
+            $oldValue = $service->getOriginal($field);
+
+            $oldText = ($oldValue === null || $oldValue === '') ? '(kosong)' : Str::limit((string) $oldValue, 50);
+            $newText = ($newValue === null || $newValue === '') ? '(kosong)' : Str::limit((string) $newValue, 50);
+
+            $changes[] = "{$label}: {$oldText} → {$newText}";
         }
 
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'status' => 'required|in:Development,Production,Archived',
-            'description' => 'required|string',
-            'customer' => 'required|string',
-            'output' => 'required|string',
-            'service_hour' => 'required|string',
-            'performance_standard' => 'required|string',
-            'service_owner' => 'required|string',
-            'person_in_charge' => 'required|string',
-            'interested_parties' => 'nullable|string',
-        ], [
-            'name.required' => 'Nama Layanan (Service) wajib diisi.',
-            'status.required' => 'Status Layanan wajib dipilih.',
-            'description.required' => 'Deskripsi Layanan wajib diisi.',
-            'customer.required' => 'Customer / Pengguna Layanan wajib diisi.',
-            'output.required' => 'Output Layanan wajib diisi.',
-            'service_hour.required' => 'Service Hour (Jam Ketersediaan) wajib diisi.',
-            'performance_standard.required' => 'Performance Standard (SLA) wajib diisi.',
-            'service_owner.required' => 'Service Owner (Departemen & Divisi) wajib diisi.',
-            'person_in_charge.required' => 'Person In Charge (Penanggung Jawab) wajib diisi.',
+        $service->save();
+
+        // Catat ke service_histories jika ada perubahan data
+        if (!empty($changes)) {
+            ServiceHistory::create([
+                'service_id' => $service->id,
+                'service_name' => $service->name,
+                'user_id' => auth()->id(),
+                'action' => 'updated',
+                'description' => implode('; ', $changes),
+            ]);
+        }
+
+        return redirect()->route('services.show', $service)
+            ->with('success', 'Perubahan layanan "' . $service->name . '" berhasil disimpan.');
+    }
+
+    /**
+     * Hapus layanan dan simpan riwayat penghapusan (service_id menjadi null).
+     */
+    public function destroy(Service $service)
+    {
+        $serviceName = $service->name;
+
+        // Catat riwayat penghapusan sebelum data layanan dihapus
+        ServiceHistory::create([
+            'service_id' => $service->id,
+            'service_name' => $serviceName,
+            'user_id' => auth()->id(),
+            'action' => 'deleted',
+            'description' => 'Menghapus layanan "' . $serviceName . '" dari katalog.',
         ]);
 
-        $updatedService = $this->catalogueRepo->saveService($validated, (int) $id);
+        // Hapus layanan; service_id di service_histories otomatis menjadi null (nullOnDelete)
+        $service->delete();
 
-        return redirect()->route('services.show', $id)
-            ->with('success', 'Perubahan layanan "' . $updatedService['name'] . '" berhasil disimpan.');
-    }
-
-    public function destroy($id)
-    {
-        $success = $this->catalogueRepo->deleteService((int) $id);
-
-        if ($success) {
-            return redirect()->route('services.index')->with('success', 'Layanan berhasil dihapus dari katalog.');
-        }
-
-        return redirect()->route('services.index')->with('error', 'Layanan gagal dihapus atau tidak ditemukan.');
+        return redirect()->route('services.index')
+            ->with('success', 'Layanan "' . $serviceName . '" berhasil dihapus dari katalog.');
     }
 }
-
