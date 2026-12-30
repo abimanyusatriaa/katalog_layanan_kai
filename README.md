@@ -1,123 +1,112 @@
 # Sistem Katalog Layanan (Service Catalogue)
-### Unit Sistem Informasi - PT Kereta Api Indonesia (Persero)
 
-Aplikasi web prototipe antarmuka (UI) **Sistem Katalog Layanan TI** yang dirancang khusus untuk mendokumentasikan spesifikasi teknis, Service Level Agreement (SLA), cakupan pengguna, serta siklus hidup layanan TI di lingkungan PT Kereta Api Indonesia (Persero).
+Aplikasi web untuk mengelola katalog layanan unit Sistem Informasi, dibuat sebagai tugas magang. Aplikasi ini digunakan untuk mencatat, mencari, dan memantau layanan beserta penanggung jawab, standar kinerja, dan riwayat perubahannya.
 
-Dibangun menggunakan **Laravel 12 (PHP 8.3+)**, **Blade Template**, dan **Tailwind CSS v4** dengan palet warna korporat resmi KAI (*Deep Navy & Signature Orange*).
+## Fitur
 
----
+- **Login dan logout** dengan pembatasan percobaan login (rate limiting)
+- **Hak akses berbasis role**
+  - `admin`: lihat, tambah, ubah, hapus layanan, serta kelola pengguna
+  - `viewer`: hanya dapat melihat Dashboard, Daftar Layanan, Detail Layanan, dan Riwayat Perubahan
+- **Dashboard** berisi ringkasan jumlah layanan per status dan layanan yang terakhir diubah
+- **Manajemen layanan** (CRUD) dengan validasi, pencarian, filter status, dan pagination
+- **Riwayat perubahan otomatis** yang mencatat siapa mengubah apa dan kapan, termasuk saat layanan dihapus
+- **Manajemen pengguna** (khusus admin)
 
-## Fitur & Halaman yang Tersedia
+## Teknologi
 
-1. **Autentikasi & Login (`/login`)**:
-   - Form kredensial Username/NIPP dan Password.
-   - Branding resmi KAI dan penanganan validasi.
+| Bagian | Teknologi |
+|---|---|
+| Framework | Laravel (PHP) |
+| Tampilan | Blade + Tailwind CSS |
+| Database | MySQL |
 
-2. **Dashboard Manajemen Layanan (`/dashboard`)**:
-   - 4 Kartu Metrik Ringkasan: *Total Layanan*, *Production* (Hijau), *Development* (Kuning/Amber), dan *Archived* (Abu-abu).
-   - Tabel 5 layanan terakhir yang mengalami pembaruan konfigurasi/SLA.
-   - Pintasan navigasi cepat.
+## Kebutuhan Sistem
 
-3. **Katalog & Daftar Layanan (`/layanan`)**:
-   - Tabel data layanan lengkap: No, Nama Layanan, Status (badge), Service Owner, Person In Charge (PIC), dan Aksi (*Lihat*, *Edit*, *Hapus*).
-   - Pencarian cerdas berdasarkan kata kunci (nama layanan, deskripsi, PIC, owner).
-   - Filter tab status (*Semua*, *Production*, *Development*, *Archived*).
-   - Navigasi paginasi antarmuka.
+- PHP 8.2 atau lebih baru
+- Composer
+- Node.js dan npm
+- MySQL (bisa lewat XAMPP atau Laragon)
 
-4. **Detail Spesifikasi Layanan (`/layanan/{id}`)**:
-   - Tampilan tabel dua kolom (*Label* dan *Isi*) yang menampilkan 10 atribut spesifikasi wajib secara komprehensif.
+## Cara Menjalankan
 
-5. **Form Tambah & Edit Layanan (`/layanan/tambah` & `/layanan/{id}/edit`)**:
-   - Satu *reusable Blade view* untuk operasi penambahan dan penyuntingan.
-   - Tanda bintang merah (`*`) untuk setiap kolom wajib diisi.
-   - Validasi input dengan pesan berbahasa Indonesia.
+1. Clone repository
+   ```bash
+   git clone https://github.com/abimanyusatriaa/katalog_layanan_kai.git
+   cd katalog_layanan_kai
+   ```
 
-6. **Riwayat Perubahan & Audit Trail (`/riwayat-perubahan`)**:
-   - Tabel audit log mencakup: Tanggal & Waktu, Nama Layanan, Diubah Oleh, dan Keterangan Perubahan.
+2. Install dependensi
+   ```bash
+   composer install
+   npm install
+   ```
 
-7. **Manajemen Pengguna (`/pengguna`)**:
-   - Daftar akun pengguna sistem dengan indikator Role (*Admin* / *Viewer*) dan status keaktifan.
-   - Modal interaktif untuk pendaftaran akun pengguna baru.
+3. Salin file environment dan buat application key
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
+   (Di Windows PowerShell, gunakan `copy .env.example .env`.)
 
----
+4. Buat database kosong bernama `katalog_layanan_kai` di MySQL
+   ```sql
+   CREATE DATABASE katalog_layanan_kai CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
 
-## 10 Atribut Wajib Layanan
+5. Sesuaikan konfigurasi database di file `.env`
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=katalog_layanan_kai
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
 
-Setiap entri katalog memuat 10 spesifikasi standar manajemen layanan TI:
-1. **Service**: Nama resmi layanan TI.
-2. **Status**: Pilihan siklus hidup (`Production`, `Development`, `Archived`).
-3. **Description**: Penjelasan mendalam mengenai fungsionalitas dan tujuan strategis layanan.
-4. **Customer**: Pihak atau unit kerja yang berhak mengakses atau mendapatkan layanan.
-5. **Output**: Hasil langsung atau keluaran yang dihasilkan sistem.
-6. **Service Hour**: Rentang waktu ketersediaan operasional layanan (misal: 24/7).
-7. **Performance Standard**: Service Level Agreement (SLA), target ketersediaan, atau response time.
-8. **Service Owner**: Departemen dan Divisi pemilik akuntabilitas layanan.
-9. **Person In Charge (PIC)**: Unit teknis atau personil pelaksana operasional.
-10. **Interested Parties**: Mitra pendukung, penyedia infrastruktur cloud, perbankan, atau vendor eksternal.
+6. Jalankan migration dan seeder
+   ```bash
+   php artisan migrate --seed
+   ```
 
----
+7. Jalankan aplikasi
+   ```bash
+   npm run build
+   php artisan serve
+   ```
+   Untuk mode pengembangan, jalankan `npm run dev` di terminal terpisah. Aplikasi dapat dibuka di `http://127.0.0.1:8000`.
 
-## Struktur Kode & Desain Arsitektur
+## Akun Contoh
 
-Struktur kode telah dipisahkan secara modular untuk mempermudah integrasi ke basis data MySQL pada tahap pengembangan lanjutan:
+Akun berikut dibuat oleh seeder, khusus untuk pengembangan.
 
-- **Repository / Mock Data Storage**:
-  - `app/Repositories/CatalogueRepository.php`
-  - Menyimpan data dummy 8 layanan realistis KAI (Email Korporat, VPN, Ticketing Access by KAI, Helpdesk IT Care 121, SOPKT Realtime, dsb.) dengan penyimpanan berbasis session. Setiap operasi tambah, ubah, dan hapus dapat langsung diuji secara dinamis di peramban (browser).
-- **Controllers**:
-  - `app/Http/Controllers/AuthController.php`
-  - `app/Http/Controllers/DashboardController.php`
-  - `app/Http/Controllers/ServiceController.php`
-  - `app/Http/Controllers/ChangeLogController.php`
-  - `app/Http/Controllers/UserController.php`
-- **Routing**:
-  - `routes/web.php`
-- **Blade Views & Partials**:
-  - `resources/views/layouts/app.blade.php` (Layout utama responsif)
-  - `resources/views/layouts/partials/sidebar.blade.php` (Sidebar KAI dengan toggle drawer mobile)
-  - `resources/views/layouts/partials/header.blade.php` (Header nama user & unit SI)
-  - `resources/views/auth/login.blade.php`
-  - `resources/views/dashboard/index.blade.php`
-  - `resources/views/services/index.blade.php`
-  - `resources/views/services/show.blade.php`
-  - `resources/views/services/form.blade.php`
-  - `resources/views/changelogs/index.blade.php`
-  - `resources/views/users/index.blade.php`
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@example.com | password123 |
+| Viewer | viewer@example.com | password123 |
 
----
+> Ganti password ini sebelum aplikasi digunakan di lingkungan sebenarnya.
 
-## Cara Menjalankan Project
+## Struktur Database
 
-Pastikan lingkungan Anda telah terpasang **PHP >= 8.2**, **Composer**, dan **Node.js (>= 18)**.
+- `users`: data pengguna beserta role (`admin` atau `viewer`)
+- `services`: data layanan (nama, status, deskripsi, customer, output, jam layanan, standar kinerja, service owner, person in charge, interested parties)
+- `service_histories`: riwayat perubahan layanan (jenis aksi, keterangan, pengguna yang mengubah)
 
-### 1. Pasang Dependensi PHP (Composer)
+Status layanan: `Development`, `Production`, dan `Archived`.
+
+## Pengujian
+
 ```bash
-composer install
+php artisan test
 ```
 
-### 2. Pasang Dependensi Aset & Bangun CSS (Tailwind)
-```bash
-npm install
-npm run build
-```
-*(Opsional: Jalankan `npm run dev` jika ingin mengaktifkan Vite Hot-Module-Reloading saat proses modifikasi tampilan).*
+Pengujian mencakup autentikasi, pembatasan hak akses, CRUD layanan, pencatatan riwayat perubahan, dan manajemen pengguna.
 
-### 3. Konfigurasi Environment & Application Key
-Salin file `.env.example` (jika belum ada) dan generate key:
-```bash
-cp .env.example .env
-php artisan key:generate
-```
+## Catatan
 
-### 4. Jalankan Server Lokal Laravel
-```bash
-php artisan serve
-```
+Seluruh data pada seeder adalah data fiktif untuk keperluan pengembangan dan demonstrasi.
 
-Buka peramban (browser) dan akses alamat:
-```
-http://127.0.0.1:8000
-```
+## Pengembang
 
-> **Catatan Login Prototipe:**
-> Anda dapat langsung menekan tombol **"Masuk ke Sistem"** pada halaman login (kredensial default: Username `rian.ardianto` / Password apa saja) untuk langsung mengeksplorasi seluruh fitur sistem.
+Abimanyu Satria Adji dan Fatur Setia Rahman, Prodi Teknologi Informasi,  Universitas Muhammadiyah Yogyakarta, program magang.
